@@ -1,18 +1,21 @@
-# ZXOXO Bot - Mining + Access Signal Farmer
+# ZXOXO Bot — Season 2 Miner + $ZXO Allocation Tracker
 
-**Versi:** 1.0.0 · **Harga:** Rp 65.000 (~$4) · **Kontak pembelian:** [@rmndkyl](https://t.me/rmndkyl)
+**Versi:** 1.1.0 · **Harga:** Rp 65.000 (~$4) · **Kontak pembelian:** [@rmndkyl](https://t.me/rmndkyl)
 
-Bot farming untuk **ZXOXO** (`zxoxo.xyz`), test network mining bertema LayerZero. Bot menjalankan pass harian per akun: **claim ZXO → beli rig → overclock → jump (kalau layak)**, plus memantau skor **access signal** (whitelist/access packet).
+Bot farming untuk **ZXOXO** (`zxoxo.xyz`). Sejak snapshot Season 1 (24 Nov 2026) situs pindah
+ke **Season 2**: rig tidak lagi pasif — klien harus mengirim proof-of-work tiap ~150 detik
+supaya `earning` tidak nol. Bot ini menggantikan browser untuk itu, menjalankan pass harian
+(claim ZXO → jump rig kalau gain-nya nyata), dan menghitung **alokasi $ZXO Season 1** per wallet.
 
 ## Kebutuhan
 
 | Item | Detail |
 |---|---|
-| Runtime | Node.js 18+ |
-| Wallet | EVM / sesuai chain proyek (kamu sendiri) |
-| Proxy | tidak perlu |
-| Captcha | tidak perlu |
-| Akses | akun proyek yang kamu kelola sendiri |
+| Runtime | Python 3.9+ (stdlib saja, tanpa `pip install`) |
+| Wallet | tidak wajib — hanya alamat publik untuk seal packet; private key tidak pernah dipakai |
+| Proxy | opsional (`proxy` per akun di `config.json`) |
+| Captcha | tidak perlu (kecuali server menandai device — lihat `no_check`) |
+| Modal | Rp 0 untuk mining; klaim mZXO butuh gas (sudah ditutup sejak snapshot) |
 
 ## Pembayaran
 
@@ -21,9 +24,15 @@ Pembeli menghubungi [@rmndkyl](https://t.me/rmndkyl), kirim bukti transfer, lalu
 
 ---
 
+# ZXOXO Bot — LYID
+
 Bot farming untuk **ZXOXO** (`zxoxo.xyz`), test network mining bertema LayerZero.
-Bot menjalankan pass harian per akun: **claim ZXO → beli rig → overclock → jump (kalau layak)**,
-plus memantau skor **access signal** (whitelist/access packet).
+Bot menjalankan pass harian per akun: **claim ZXO → overclock → jump (kalau layak)**,
+plus memantau skor **access signal** dan **alokasi $ZXO Season 1** per wallet.
+
+Sejak Season 2 (snapshot 24 Nov 2026) halaman mining hanya menghasilkan kalau klien
+mengirim proof-of-work — bot ini menggantikan browser untuk itu lewat `--mine`
+(systemd unit `zxoxo-miner.service`). Rig bay sudah tutup, jadi `buy` jadi opt-in.
 
 Ditulis Python stdlib — **tanpa dependency**, tanpa `npm install`, tanpa browser, tanpa private key.
 
@@ -195,6 +204,7 @@ zxoxo-bot/
 ├── CEK-ACCESS.bat          # cek whitelist cepat
 ├── PANDUAN-MANUAL.md       # arti menu + arti pesan error
 ├── README.md
+└── CHECKPOINT.md
 ```
 
 ## Troubleshooting
@@ -203,7 +213,9 @@ zxoxo-bot/
 |---|---|---|
 | `signed_out` / `cookie expired` | cookie `zxoxo_member` sudah tidak valid | login X lagi di browser, ambil cookie baru, update `config.json` |
 | `rate_limited` | server menolak karena terlalu cepat | bot menunggu sendiri 45–75 detik lalu mencoba sekali lagi |
-| `not_enough_zxo` | saldo kurang untuk beli/overclock | normal, bot lanjut saja |
+| `not_enough_zxo` | saldo kurang untuk beli/overclock | normal, bot lanjut saja. Sejak Season 2 `buy` SELALU jawab ini (rig bay tutup) |
+| `season1_sealed` | voucher mZXO Season 1 sudah ditutup | normal sejak snapshot 24 Nov 2026 — bukan error, jangan diulang |
+| `no_check` | belum ada device check dari server | normal; kalau server minta captcha, `mZXO` berhenti naik |
 | `nothing_to_claim` | hasil mining masih di bawah 0,01 ZXO | normal |
 | `cooling_down` / `in_transit` | rig baru jump, masih 10 menit transit / 2 jam cooldown | normal, bot skip sampai waktunya |
 | `max_rigs` | sudah 6 rig | normal |
@@ -227,6 +239,7 @@ Label akun di-mask (`acc01`–`acc05`). Angka di kartu itu hasil sungguhan dari 
 | Misi (+150 ZXO) | **Verified** | `mined` naik tepat 150 setelah misi Overclock |
 | `buy` (rig baru) | **Belum** | saldo belum mencapai 800 ZXO di akun mana pun saat build |
 | Humanisasi | **Verified (unit)** | tabel `--personas` + 5 draw jeda per wallet berbeda |
+| Cron harian | lihat `CHECKPOINT.md` | — |
 
 `buy` belum pernah tereksekusi karena belum ada akun yang punya 800 ZXO. Kodenya memakai ladder harga
 yang sama dengan bundle, dan akan jalan sendiri begitu saldo cukup.
@@ -235,3 +248,82 @@ yang sama dengan bundle, dan akan jalan sendiri begitu saldo cukup.
 
 Dibuat oleh **LYID (Layer Airdrop ID)** · [@rmndkyl](https://github.com/rmndkyl)
 Bot ini off-chain dan tidak memegang private key. Cookie akun = akses penuh, jaga `config.json`.
+
+## Mode on-chain (ditambahkan 21 Nov 2026)
+
+Sejak Season 1 pindah on-chain, rig hanya menambang kalau klien mengirim proof-of-work.
+Bot sekarang bisa menggantikan browser untuk itu:
+
+```bash
+python main.py --mine                 # loop PoW + presence (butuh jalan terus)
+python main.py --mine --mine-minutes 4 --force   # tes cepat di luar jam aktif
+python main.py --link-wallets         # link wallet EVM ke akun (gratis, tanda tangan)
+python main.py --jump-zone avalanche  # pindahkan rig ke chain paling sepi
+python main.py --claim arbitrum       # klaim mZXO on-chain (butuh gas)
+python main.py --claim all            # semua chain
+```
+
+Di host ini miner dijalankan systemd user unit `zxoxo-miner.service`
+(`systemctl --user status zxoxo-miner`), jam aktif 05:00-24:00 WIB, log di
+`data/miner.log`, status JSON di `data/miner-state.json`.
+
+Catatan penting:
+
+- Proof = `sha256(work + ":" + nonce)` dengan `bits` leading zero (bits=20 -> ~1 juta hash,
+  ~1-2 detik di Python). Proof berlaku ~150 detik; respons POST sudah membawa `next` work.
+- `POST /api/pulse` setiap 60 detik (presence). Tanpa proof/pulse, rig berhenti ~2 menit.
+- Klaim on-chain butuh `claimableWei >= 1 mZXO` per chain dan saldo gas native di chain itu.
+  Voucher diambil via `POST /api/mine/voucher`, tx ke `voucher.contract` dengan data
+  `claim(uint256 cumulative, uint256 deadline, bytes signature)` selector `0x5eddd157`.
+- Key wallet dibaca dari vault `~/LYID-WALLETS/legacy-vault-originals-backup/ZXOXO Airdrop.txt`
+  (hex terdekat di atas baris address). Tidak pernah ditulis ke log.
+
+## Season 2 (update 29 Nov 2026)
+
+Snapshot Season 1 sudah diambil **24 Nov 2026 23:59 UTC**. Situs sekarang menulis
+*"Season 2 is mining"* dan *"Season 1 is sealed"*. Yang berubah untuk bot:
+
+| Jalur | Status Season 2 | Bukti (29 Nov 2026) |
+|---|---|---|
+| Mining PoW + pulse | **hidup** | `POST /api/mine/proof` `ok:true`, `online:true`, `device.proofs` naik terus |
+| `jump` rig antar chain | **hidup** | rig 400 avalanche -> ethereum `ok:true`, `toZone`/`arriveAt`/`cooldownUntil` terisi |
+| `claim` ZXO in-app | **hidup** | `{type:"claim"}` `ok:true`, bal 502 -> 515 |
+| `buy` rig | **mati** | *"Rig sales are closed."* -> `not_enough_zxo` walau saldo 515 |
+| `claim` mZXO on-chain | **mati** | `POST /api/mine/voucher` + Origin -> `409 season1_sealed` |
+| Access signal | jalan tapi tak menentukan | papan publik kini 18.250 signal di peringkat 1 |
+
+Konsekuensinya di kode:
+
+- `buy` sekarang opt-in lewat `config.json` -> `"allowBuy": true` (default mati) supaya
+  bot tidak membuang request ke jalur yang sudah ditutup.
+- Ambang jump `worth_jumping()` diubah dari angka absolut 1,5 ZXO/jam ke **relatif**
+  (25% dari yield sekarang, minimum 0,05). Di skala Season 2 (0,3–0,8 ZXO/jam per 100 TH)
+  ambang lama memblokir semua jump.
+- `claimableWei` per chain **bukan lagi to-do**. Itu angka beku Season 1. Wrapper cron
+  sekarang menulisnya sebagai `mZXO SEASON 1 (terkunci, claim ditutup)`.
+
+Perintah baru (read-only, tidak mengubah apa pun):
+
+```bash
+python main.py --alloc     # alokasi $ZXO Season 1 per akun + status token sale
+python main.py --blocks    # block race Season 2 + state packet LayerZero
+```
+
+Contoh keluaran `--alloc` (29 Nov 2026, nyata):
+
+```
+mandayXBT      rank #708   tier 2  cap $1000  total  2482.15 $ZXO
+                 mining  1330.62 + signal  1151.53 + onchain 0 (counted 0.00 mZXO)
+...
+TOTAL 9124.22 $ZXO (rank terbaik #708)
+sale: window closed  stage 1 @ $0.02  sold 0/4000000 $ZXO
+```
+
+Baca kolomnya begini: `mining` = bagian dari 25% pool device mining, `signal` = bagian
+dari 15% pool access signal, `onchain` = bagian dari 60% pool yang **hanya** dihitung
+dari mZXO yang sudah diklaim on-chain. Karena kelima wallet tidak pernah punya gas,
+`onchain` = 0 dan `total` cuma berisi 40% — itulah sebabnya angka di situs lebih kecil
+dari `mined` mentah.
+
+`--blocks` menunjukkan blok komunitas Season 2 (tiap 10 menit, satu chain, pemenang
+ditentukan snapshot hash): akun `mandayXBT` pernah menang 5 blok / 300 mZXO di avalanche.
