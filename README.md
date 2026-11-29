@@ -24,7 +24,6 @@ Pembeli menghubungi [@rmndkyl](https://t.me/rmndkyl), kirim bukti transfer, lalu
 
 ---
 
-# ZXOXO Bot — LYID
 
 Bot farming untuk **ZXOXO** (`zxoxo.xyz`), test network mining bertema LayerZero.
 Bot menjalankan pass harian per akun: **claim ZXO → overclock → jump (kalau layak)**,
