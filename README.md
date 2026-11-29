@@ -5,7 +5,8 @@
 Bot farming untuk **ZXOXO** (`zxoxo.xyz`). Sejak snapshot Season 1 (24 Nov 2026) situs pindah
 ke **Season 2**: rig tidak lagi pasif — klien harus mengirim proof-of-work tiap ~150 detik
 supaya `earning` tidak nol. Bot ini menggantikan browser untuk itu, menjalankan pass harian
-(claim ZXO → jump rig kalau gain-nya nyata), dan menghitung **alokasi $ZXO Season 1** per wallet.
+(claim ZXO → jump rig kalau gain-nya nyata), menghitung **alokasi $ZXO Season 1** per wallet,
+dan memantau **window token sale** (29 Nov - 1 Des) plus cap per wallet.
 
 ## Kebutuhan
 
@@ -24,6 +25,7 @@ Pembeli menghubungi [@rmndkyl](https://t.me/rmndkyl), kirim bukti transfer, lalu
 
 ---
 
+# ZXOXO Bot — LYID
 
 Bot farming untuk **ZXOXO** (`zxoxo.xyz`), test network mining bertema LayerZero.
 Bot menjalankan pass harian per akun: **claim ZXO → overclock → jump (kalau layak)**,
@@ -208,6 +210,28 @@ zxoxo-bot/
 
 ## Troubleshooting
 
+### Cookie tidak berubah setelah ganti akun X
+
+`zxoxo_member` diikat ke akun X yang sedang login, jadi login akun lain **tidak**
+otomatis mengganti cookie — harus logout dulu. Tidak ada tombol logout di UI ZXOXO;
+jalur resminya lewat DevTools Console:
+
+```js
+fetch('/api/auth/logout', {method:'POST'})
+```
+
+Lalu refresh halaman, baru **Connect X** dengan akun yang baru. Verifikasi: respons
+logout mengirim `Set-Cookie: zxoxo_member=; Max-Age=0` (dikonfirmasi 29 Nov 2026,
+HTTP 200 `{"ok":true}`). Alternatif tanpa console: Application → Cookies → hapus
+`zxoxo_member` manual → refresh.
+
+Kalau setelah login ulang muncul `wallet_locked` ("Your account already mines with
+another wallet") atau `wallet_taken` ("This wallet is linked to another X account"),
+itu bukan cookie mati — itu ikatan akun X ↔ wallet yang tidak bisa dilepas dari sisi
+klien. Pakai wallet yang sama seperti sebelumnya.
+
+### Cookie mati / signed_out
+
 | Pesan | Arti | Solusi |
 |---|---|---|
 | `signed_out` / `cookie expired` | cookie `zxoxo_member` sudah tidak valid | login X lagi di browser, ambil cookie baru, update `config.json` |
@@ -304,9 +328,22 @@ Konsekuensinya di kode:
 Perintah baru (read-only, tidak mengubah apa pun):
 
 ```bash
-python main.py --alloc     # alokasi $ZXO Season 1 per akun + status token sale
+python main.py --alloc     # alokasi $ZXO Season 1 per akun (rank, tier, split)
+python main.py --sale      # window token sale + countdown + cap per wallet
 python main.py --blocks    # block race Season 2 + state packet LayerZero
 ```
+
+`--sale` menghitung countdown sendiri dari jadwal resmi (WIB):
+
+```
+Window 1 (miners Season 1) : 29 Nov 14:30 -> 30 Nov 02:30 WIB
+Window 2 (semua wallet)    : 30 Nov 02:30 -> 01 Dec 14:30 WIB
+minimum beli $10 | stage 1 $0,020 (4 juta $ZXO), stage 2 $0,025, stage 3 $0,030
+```
+
+Cap per wallet ikut tier rank, bukan teks "no cap" di halaman:
+Top 1% $5.000 · Top 10% $2.000 · **Top 25% $1.000** · Top 50% $500 · semua miner $250.
+Armada kita: 4 wallet tier 2 ($1.000) + 1 wallet tier 3 ($500).
 
 Contoh keluaran `--alloc` (29 Nov 2026, nyata):
 
