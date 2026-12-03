@@ -1,12 +1,16 @@
 # ZXOXO Bot — Season 2 Miner + $ZXO Allocation Tracker
 
-**Versi:** 1.1.0 · **Harga:** Rp 65.000 (~$4) · **Kontak pembelian:** [@rmndkyl](https://t.me/rmndkyl)
+**Versi:** 1.2.0 · **Harga:** Rp 40.000 · **Kontak pembelian:** [@rmndkyl](https://t.me/rmndkyl)
 
 Bot farming untuk **ZXOXO** (`zxoxo.xyz`). Sejak snapshot Season 1 (24 Nov 2026) situs pindah
 ke **Season 2**: rig tidak lagi pasif — klien harus mengirim proof-of-work tiap ~150 detik
 supaya `earning` tidak nol. Bot ini menggantikan browser untuk itu, menjalankan pass harian
-(claim ZXO → jump rig kalau gain-nya nyata), menghitung **alokasi $ZXO Season 1** per wallet,
-dan memantau **window token sale** (29 Nov - 1 Des) plus cap per wallet.
+(claim ZXO → jump rig kalau gain-nya nyata), dan menghitung **alokasi $ZXO Season 1** per wallet.
+
+**Update 1.2.0 (3 Des 2026):** Season 2 resmi diumumkan. Bot menambah perintah `--season2`
+yang membaca tiga hal yang menentukan hasil per akun: status **Proof of Grind** + alasannya,
+**early-miner credit** 6 faktor (mana yang bisa diperbaiki), model **Node Power boost** dan
+kedalaman **Founding Rig market**. Detail: bagian "Season 2 resmi" di bawah.
 
 ## Kebutuhan
 
@@ -28,12 +32,8 @@ Pembeli menghubungi [@rmndkyl](https://t.me/rmndkyl), kirim bukti transfer, lalu
 # ZXOXO Bot — LYID
 
 Bot farming untuk **ZXOXO** (`zxoxo.xyz`), test network mining bertema LayerZero.
-Bot menjalankan pass harian per akun: **claim ZXO → overclock → jump (kalau layak)**,
-plus memantau skor **access signal** dan **alokasi $ZXO Season 1** per wallet.
-
-Sejak Season 2 (snapshot 24 Nov 2026) halaman mining hanya menghasilkan kalau klien
-mengirim proof-of-work — bot ini menggantikan browser untuk itu lewat `--mine`
-(systemd unit `zxoxo-miner.service`). Rig bay sudah tutup, jadi `buy` jadi opt-in.
+Bot menjalankan pass harian per akun: **claim ZXO → beli rig → overclock → jump (kalau layak)**,
+plus memantau skor **access signal** (whitelist/access packet).
 
 Ditulis Python stdlib — **tanpa dependency**, tanpa `npm install`, tanpa browser, tanpa private key.
 
@@ -210,28 +210,6 @@ zxoxo-bot/
 
 ## Troubleshooting
 
-### Cookie tidak berubah setelah ganti akun X
-
-`zxoxo_member` diikat ke akun X yang sedang login, jadi login akun lain **tidak**
-otomatis mengganti cookie — harus logout dulu. Tidak ada tombol logout di UI ZXOXO;
-jalur resminya lewat DevTools Console:
-
-```js
-fetch('/api/auth/logout', {method:'POST'})
-```
-
-Lalu refresh halaman, baru **Connect X** dengan akun yang baru. Verifikasi: respons
-logout mengirim `Set-Cookie: zxoxo_member=; Max-Age=0` (dikonfirmasi 29 Nov 2026,
-HTTP 200 `{"ok":true}`). Alternatif tanpa console: Application → Cookies → hapus
-`zxoxo_member` manual → refresh.
-
-Kalau setelah login ulang muncul `wallet_locked` ("Your account already mines with
-another wallet") atau `wallet_taken` ("This wallet is linked to another X account"),
-itu bukan cookie mati — itu ikatan akun X ↔ wallet yang tidak bisa dilepas dari sisi
-klien. Pakai wallet yang sama seperti sebelumnya.
-
-### Cookie mati / signed_out
-
 | Pesan | Arti | Solusi |
 |---|---|---|
 | `signed_out` / `cookie expired` | cookie `zxoxo_member` sudah tidak valid | login X lagi di browser, ambil cookie baru, update `config.json` |
@@ -328,22 +306,9 @@ Konsekuensinya di kode:
 Perintah baru (read-only, tidak mengubah apa pun):
 
 ```bash
-python main.py --alloc     # alokasi $ZXO Season 1 per akun (rank, tier, split)
-python main.py --sale      # window token sale + countdown + cap per wallet
+python main.py --alloc     # alokasi $ZXO Season 1 per akun + status token sale
 python main.py --blocks    # block race Season 2 + state packet LayerZero
 ```
-
-`--sale` menghitung countdown sendiri dari jadwal resmi (WIB):
-
-```
-Window 1 (miners Season 1) : 29 Nov 14:30 -> 30 Nov 02:30 WIB
-Window 2 (semua wallet)    : 30 Nov 02:30 -> 01 Dec 14:30 WIB
-minimum beli $10 | stage 1 $0,020 (4 juta $ZXO), stage 2 $0,025, stage 3 $0,030
-```
-
-Cap per wallet ikut tier rank, bukan teks "no cap" di halaman:
-Top 1% $5.000 · Top 10% $2.000 · **Top 25% $1.000** · Top 50% $500 · semua miner $250.
-Armada kita: 4 wallet tier 2 ($1.000) + 1 wallet tier 3 ($500).
 
 Contoh keluaran `--alloc` (29 Nov 2026, nyata):
 
@@ -363,3 +328,65 @@ dari `mined` mentah.
 
 `--blocks` menunjukkan blok komunitas Season 2 (tiap 10 menit, satu chain, pemenang
 ditentukan snapshot hash): akun `mandayXBT` pernah menang 5 blok / 300 mZXO di avalanche.
+
+## Season 2 resmi (update 3 Des 2026) — `--season2`
+
+Tweet @zxoxocash 3 Des 2026 09:32 UTC: *"ZXOXO Season 2 is live. No new token sale."*
+Isi pengumuman: Rig Market di 6 chain, NFT = rig (mining power ikut NFT-nya), Node Power boost
+24 jam di 7 chain, device mining jalan terus, Loyalty Rewards tiap 15 hari (round berikutnya
+16 Des), berikutnya rig staking.
+
+Yang berubah di bot: perintah baru `--season2`. Satu layar, isinya tier boost, listing rig
+market, round loyalty, lalu per akun: status Proof of Grind + alasannya, early credit, dan
+daftar faktor mana yang bisa diperbaiki.
+
+```bash
+python main.py --season2
+```
+
+```text
+ZXOXO Season 2  (03 Dec 18:06 WIB)
+  rigNft=True boosts=True boostHours=24
+  boost ladder (24 jam, bayar on-chain): $1->200TH, $3->650TH, $5->1150TH, $10->2400TH, $20->5000TH, $50->13000TH
+  rig market: 1 listing aktif, fee 2.50%, 0 penjualan ($0 volume)
+    SPARK        #761   126    ethereum $1.52     0.001
+  loyalty round 1: $499.91 USDT, 64 wallet, 60 claimed, berikutnya 2026-12-16T00:00:00Z (12d lagi)
+
+mandayXBT      POG out (uptime)
+                 kenapa: device mining < 1 jam saat daftar diambil (frozen 19 Nov 17:44 UTC)
+               early 621 ZXO (eligible True | device 230.4 h of 6 h)
+                 bisa diperbaiki: Followers=53; Verified on X=not verified
+                 sudah benar: X account age, Follows @zxoxocash, Device-verified mining
+...
+  masuk Proof of Grind: 0/5 akun, early credit total 2841.0 ZXO
+```
+
+### Endpoint Season 2 yang dibaca
+
+| Path | Isi |
+|---|---|
+| `/api/season2` | `rigNft`, `boosts`, `boostHours:24`, `tiers[]` (6 tier $1..$50) |
+| `/api/rigs/market` | `feeBps`, `markets{chain}`, `listings[]` (signed order), `stats` |
+| `/api/rewards` + `/api/rewards/me` | round loyalty: pot, wallet, klaim, tanggal; reward per wallet |
+| `/api/grind/me` | `{kind, rank, of:500, eligible, reason}` — alasan `uptime`/`wallet`/`flagged`/`newx`/`device`/`none` |
+| `/api/mine/early` | `earlyZxo`, `eligible`, `factors[]` (6 faktor + note) |
+| `/api/nft/rigs?wallet=` | token Founding Rig per chain |
+
+### Yang tetap tidak bisa (diuji ulang 3 Des 2026)
+
+- Klaim mZXO Season 1: `POST /api/mine/voucher` → `409 season1_sealed` di ethereum, avalanche,
+  robinhood. Alokasi $ZXO tetap terkunci sampai TGE.
+- Beli rig: rig store tutup; `/api/season2` hanya menjual boost 24 jam.
+- Staking: halaman `/staking` sendiri menulis *"Opens after TGE · date TBA"*.
+- Founding Rig NFT: 0 di kelima wallet (`GET /api/nft/rigs?wallet=` → `tokens: []`).
+
+### Kenapa Proof of Grind 0/5
+
+Daftar 500 dibekukan **19 Nov 2026 17:44:41 UTC**. Miner armada ini baru mengirim proof pertama
+**20 Nov 19:33 UTC** (26 jam setelah pembekuan) — itu akun `mandayXBT`, alasan `uptime`. Empat
+akun lain belum punya wallet ter-link saat itu, alasan `wallet`. Daftar sudah jadi Merkle root di
+kontrak BNB Chain, jadi tidak ada yang bisa dikejar retroaktif. Yang penting ke depan: wallet
+ter-link dan miner jalan **sebelum** daftar berikutnya dibekukan.
+
+Yang tetap kita punya: **early-miner credit 5/5 eligible, 2.841 $ZXO** (naik perlahan selama
+device terus mining).
